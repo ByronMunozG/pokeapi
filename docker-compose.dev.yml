@@ -1,0 +1,51 @@
+version: '3.9'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: pokeapi-backend-dev
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-3001}:3001"
+    environment:
+      PORT: 3001
+      FRONTEND_URL: "http://localhost:${FRONTEND_PORT:-3000}"
+      DB_PATH: "data/pokeapi.sqlite"
+      NODE_ENV: development
+    volumes:
+      - ./backend:/app
+      - /app/node_modules        # keep container's node_modules separate from host
+      - sqlite_data:/app/data
+    networks:
+      - pokeapi-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: pokeapi-frontend-dev
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      # In dev mode NEXT_PUBLIC_* are read at runtime, no build-arg baking needed
+      NEXT_PUBLIC_API_URL: "http://localhost:${BACKEND_PORT:-3001}/api"
+      NEXT_PUBLIC_WS_URL: "http://localhost:${BACKEND_PORT:-3001}"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules        # keep container's node_modules separate from host
+      - /app/.next               # keep Next.js build cache inside the container
+    depends_on:
+      - backend
+    networks:
+      - pokeapi-net
+
+volumes:
+  sqlite_data:
+    name: pokeapi_sqlite_data
+
+networks:
+  pokeapi-net:
+    driver: bridge
