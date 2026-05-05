@@ -1,4 +1,3 @@
-# ---- build stage ----
 FROM node:20-alpine AS builder
 WORKDIR /app
 
@@ -7,7 +6,7 @@ RUN npm ci
 
 COPY . .
 
-# NEXT_PUBLIC_* vars are baked into the bundle at build time (browser-facing)
+# NEXT_PUBLIC_* vars are embedded into the bundle at build time
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001/api
 ARG NEXT_PUBLIC_WS_URL=http://localhost:3001
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
@@ -15,7 +14,6 @@ ENV NEXT_PUBLIC_WS_URL=$NEXT_PUBLIC_WS_URL
 
 RUN npm run build
 
-# ---- production stage ----
 FROM node:20-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
