@@ -1,14 +1,23 @@
 'use client';
 
-import PokemonCard from '@/components/PokemonCard';
-import SkeletonCard from '@/components/SkeletonCard';
+import { Suspense } from 'react';
 import Pagination from '@/components/Pagination';
+import PokemonGrid from '@/components/PokemonGrid';
+import PokedexSkeleton from '@/components/PokedexSkeleton';
 import { usePokemonList } from '@/hooks/use-pokemon';
 import { useToggleFavorite } from '@/hooks/use-favorites';
 import { usePagination } from '@/hooks/use-pagination';
-import { idFromUrl } from '@/lib/pokemon';
 
-export default function HomePage() {
+// useSearchParams (inside usePagination) requires a Suspense boundary
+export default function Page() {
+  return (
+    <Suspense fallback={<PokedexSkeleton />}>
+      <HomePage />
+    </Suspense>
+  );
+}
+
+function HomePage() {
   const { limit, offset, currentPage, hasPrev, goToPrev, goToNext, goToPage } = usePagination();
   const { data, totalPages, isLoading, isError, error } = usePokemonList(limit, offset);
   const { favoritesMap, toggle, isToggling } = useToggleFavorite();
@@ -21,25 +30,14 @@ export default function HomePage() {
             Error: {(error as Error).message}
           </div>
         )}
-
-        <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 content-start pr-2">
-          {isLoading
-            ? Array.from({ length: limit }).map((_, i) => <SkeletonCard key={i} />)
-            : data?.results.map((pokemon) => {
-                const id = idFromUrl(pokemon.url);
-                return (
-                  <PokemonCard
-                    key={pokemon.name}
-                    id={id}
-                    name={pokemon.name}
-                    isFav={favoritesMap.has(id)}
-                    isToggling={isToggling(id)}
-                    onToggle={(e) => toggle(e, id, pokemon.name)}
-                  />
-                );
-              })}
-        </div>
-
+        <PokemonGrid
+          pokemon={data?.results ?? []}
+          isLoading={isLoading}
+          limit={limit}
+          favoritesMap={favoritesMap}
+          isToggling={isToggling}
+          onToggle={toggle}
+        />
         <Pagination
           currentPage={currentPage}
           totalPages={totalPages}
