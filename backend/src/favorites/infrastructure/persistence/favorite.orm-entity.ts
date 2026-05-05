@@ -7,7 +7,7 @@ import {
 } from 'typeorm';
 
 @Entity('favorites')
-export class Favorite {
+export class FavoriteOrmEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
