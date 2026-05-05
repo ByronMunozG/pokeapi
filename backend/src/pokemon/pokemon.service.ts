@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 
@@ -20,9 +20,16 @@ export class PokemonService {
 
   async findOne(id: string | number) {
     this.logger.log(`Fetching Pokémon: ${id}`);
-    const { data } = await firstValueFrom(
-      this.http.get(`${POKEAPI_BASE}/pokemon/${id}`),
-    );
-    return data;
+    try {
+      const { data } = await firstValueFrom(
+        this.http.get(`${POKEAPI_BASE}/pokemon/${id}`),
+      );
+      return data;
+    } catch (err: any) {
+      if (err?.response?.status === 404) {
+        throw new NotFoundException(`Pokémon "${id}" not found`);
+      }
+      throw err;
+    }
   }
 }
